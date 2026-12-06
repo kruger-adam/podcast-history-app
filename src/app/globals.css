@@ -141,6 +141,15 @@ a.episode-title:hover { color: var(--accent); }
   border-radius: 0 6px 6px 0;
 }
 
+.episode-notes a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+
+.episode-notes a:hover { color: var(--text); }
+
 .episode-notes .note-preview { display: inline; }
 .episode-notes .note-full { display: none; }
 .episode-notes.expanded .note-preview { display: none; }
