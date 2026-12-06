@@ -5,6 +5,10 @@ import { notFound } from "next/navigation";
 import type { Episode, Note, Rating, SyncState } from "@/lib/types";
 import LocalDate from "@/components/LocalDate";
 import ShareLink from "@/components/ShareLink";
+import ExpandLinkedNote from "@/components/ExpandLinkedNote";
+import ShowAllPodcasts from "@/components/ShowAllPodcasts";
+
+const TOP_PODCASTS = 5;
 
 interface Props {
   params: Promise<{ username: string }>;
@@ -172,8 +176,50 @@ export default async function ProfilePage({ params }: Props) {
 
   const displayName = profile.display_name || profile.username;
 
+  const renderPodcastRow = ([name, ps]: (typeof podcastStats)[number]) => {
+    const pct = (ps.time / maxTime) * 100;
+    const artworkUrl = `https://static.pocketcasts.com/discover/images/webp/200/${ps.podcast_uuid}.webp`;
+    const sameMonth =
+      ps.first.slice(0, 7) === ps.last.slice(0, 7);
+    const podcastEpisodes = episodesByPodcast.get(name) || [];
+    return (
+      <details key={name} className="podcast-row-details">
+        <summary className="podcast-row">
+          <img className="podcast-row-art" src={artworkUrl} alt={name} loading="lazy" />
+          <div className="podcast-row-info">
+            <div className="podcast-row-name">{name}</div>
+            <div className="podcast-row-meta">
+              {ps.episodes} ep · {formatDuration(ps.time)} ·{" "}
+            {sameMonth
+              ? <LocalDate iso={ps.last} format="short" />
+              : <><LocalDate iso={ps.first} format="short" /> – <LocalDate iso={ps.last} format="short" /></>
+            }
+            </div>
+            <div className="podcast-bar-bg">
+              <div className="podcast-bar" style={{ width: `${pct.toFixed(0)}%` }} />
+            </div>
+          </div>
+        </summary>
+        <div className="podcast-row-episodes">
+          {podcastEpisodes.map((ep) => {
+            const played = ep.played_up_to || ep.duration;
+            return (
+              <div key={ep.episode_uuid} className="podcast-episode-row">
+                <span className="podcast-episode-title">{ep.title}</span>
+                <span className="podcast-episode-meta">
+                  <LocalDate iso={ep.listened_date} format="date" /> · {formatDuration(played)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </details>
+    );
+  };
+
   return (
     <div className="container">
+      <ExpandLinkedNote />
       <div className="profile-cta-banner">
         Automatically sync and share your Pocket Casts listening history —{" "}
         <a href="/signup">create your page</a>
@@ -216,53 +262,15 @@ export default async function ProfilePage({ params }: Props) {
 
       {podcastStats.length > 0 && (
         <div className="podcast-stats">
-          <details open>
-            <summary className="month-header" style={{ cursor: "pointer", listStyle: "none" }}>
-              Podcasts ▾
-            </summary>
-            <div className="podcast-list">
-              {podcastStats.map(([name, ps]) => {
-                const pct = (ps.time / maxTime) * 100;
-                const artworkUrl = `https://static.pocketcasts.com/discover/images/webp/200/${ps.podcast_uuid}.webp`;
-                const sameMonth =
-                  ps.first.slice(0, 7) === ps.last.slice(0, 7);
-                const podcastEpisodes = episodesByPodcast.get(name) || [];
-                return (
-                  <details key={name} className="podcast-row-details">
-                    <summary className="podcast-row">
-                      <img className="podcast-row-art" src={artworkUrl} alt={name} loading="lazy" />
-                      <div className="podcast-row-info">
-                        <div className="podcast-row-name">{name}</div>
-                        <div className="podcast-row-meta">
-                          {ps.episodes} ep · {formatDuration(ps.time)} ·{" "}
-                        {sameMonth
-                          ? <LocalDate iso={ps.last} format="short" />
-                          : <><LocalDate iso={ps.first} format="short" /> – <LocalDate iso={ps.last} format="short" /></>
-                        }
-                        </div>
-                        <div className="podcast-bar-bg">
-                          <div className="podcast-bar" style={{ width: `${pct.toFixed(0)}%` }} />
-                        </div>
-                      </div>
-                    </summary>
-                    <div className="podcast-row-episodes">
-                      {podcastEpisodes.map((ep) => {
-                        const played = ep.played_up_to || ep.duration;
-                        return (
-                          <div key={ep.episode_uuid} className="podcast-episode-row">
-                            <span className="podcast-episode-title">{ep.title}</span>
-                            <span className="podcast-episode-meta">
-                              <LocalDate iso={ep.listened_date} format="date" /> · {formatDuration(played)}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </details>
-                );
-              })}
-            </div>
-          </details>
+          <h2 className="month-header">Top podcasts</h2>
+          <div className="podcast-list">
+            {podcastStats.slice(0, TOP_PODCASTS).map(renderPodcastRow)}
+            {podcastStats.length > TOP_PODCASTS && (
+              <ShowAllPodcasts total={podcastStats.length}>
+                {podcastStats.slice(TOP_PODCASTS).map(renderPodcastRow)}
+              </ShowAllPodcasts>
+            )}
+          </div>
         </div>
       )}
 
@@ -360,8 +368,8 @@ function NoteDisplay({
   slug: string;
 }) {
   const parts: string[] = [];
-  if (reason) parts.push(`<span class="note-label">Why I listened:</span> ${escapeHtml(reason)}`);
-  if (takeaways) parts.push(`<span class="note-label">Takeaways:</span> ${escapeHtml(takeaways)}`);
+  if (reason) parts.push(`<span class="note-label">Why I listened:</span> ${linkify(escapeHtml(reason))}`);
+  if (takeaways) parts.push(`<span class="note-label">Takeaways:</span> ${linkify(escapeHtml(takeaways))}`);
   const fullHtml = parts.join("<br>");
 
   const firstText = reason || takeaways || "";
@@ -402,4 +410,17 @@ function escapeHtml(s: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/\n/g, "<br>");
+}
+
+// Turns URLs in already-escaped text into links. Runs after escapeHtml, so the
+// URL can't contain raw quotes or tags; trailing punctuation stays outside the link.
+function linkify(escaped: string): string {
+  return escaped.replace(
+    /https?:\/\/(?:(?!&quot;|&lt;|&gt;)[^\s<])+/g,
+    (match) => {
+      const url = match.replace(/[.,;:!?)\]]+$/, "");
+      const rest = match.slice(url.length);
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${rest}`;
+    }
+  );
 }

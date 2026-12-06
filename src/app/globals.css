@@ -691,3 +691,18 @@ details > summary::-webkit-details-marker { display: none; }
 }
 
 .password-toggle:hover { color: var(--accent-dim); }
+
+.podcast-show-all {
+  display: block;
+  margin-top: 0.75rem;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.podcast-show-all:hover { text-decoration: underline; }
