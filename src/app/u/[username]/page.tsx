@@ -104,12 +104,6 @@ function getEpisodesByPodcast(episodes: Episode[]): Map<string, Episode[]> {
   return map;
 }
 
-function formatMinutes(mins: number): string {
-  if (mins < 120) return `${Math.round(mins).toLocaleString()} min`;
-  if (mins < 2 * 24 * 60) return `${(mins / 60).toFixed(1)} hrs`;
-  return `${(mins / (24 * 60)).toFixed(1)} days`;
-}
-
 export default async function ProfilePage({ params }: Props) {
   const { username } = await params;
   const service = createServiceClient();
@@ -143,22 +137,7 @@ export default async function ProfilePage({ params }: Props) {
   );
   const syncState = syncStateResult.data as SyncState | null;
 
-  const totalMinutes = Math.floor(
-    episodes.reduce((sum, ep) => sum + (ep.played_up_to || ep.duration), 0) / 60
-  );
   const podcastSet = new Set(episodes.map((ep) => ep.podcast_title));
-  const timeStr = formatMinutes(totalMinutes);
-
-  // Pocket Casts' account-wide stats give us actual wall-clock listening
-  // time separately from playback-speed-adjusted time. We use the ratio
-  // between them to estimate real time spent from the content-duration
-  // total above (`timeStr`), which is measured as if played at 1x.
-  const avgSpeedNum =
-    syncState && syncState.time_listened > 0
-      ? (syncState.time_listened + syncState.time_variable_speed) / syncState.time_listened
-      : null;
-  const avgSpeed = avgSpeedNum ? avgSpeedNum.toFixed(1) : null;
-  const actualTimeStr = avgSpeedNum ? formatMinutes(totalMinutes / avgSpeedNum) : null;
 
   const collapsedPodcasts = buildCollapsedPodcasts(episodes);
   const collapsedUuids = new Set(collapsedPodcasts.map((p) => p.podcast_uuid));
@@ -236,33 +215,11 @@ export default async function ProfilePage({ params }: Props) {
           <span className="stat-num">{podcastSet.size.toLocaleString()}</span>
           podcasts
         </div>
-        <div
-          className="stat"
-          title="Total episode duration played, counted as if listened at 1x speed — not necessarily how much real time was spent listening."
-        >
-          <span className="stat-num">{timeStr}</span>
-          of content
-        </div>
-        {actualTimeStr && (
-          <div
-            className="stat"
-            title="Estimated real time spent listening, based on average playback speed."
-          >
-            <span className="stat-num">{actualTimeStr}</span>
-            actual time (est.)
-          </div>
-        )}
-        {avgSpeed && (
-          <div className="stat">
-            <span className="stat-num">{avgSpeed}x</span>
-            avg speed
-          </div>
-        )}
       </div>
 
       {podcastStats.length > 0 && (
-        <div className="podcast-stats">
-          <h2 className="month-header">Top podcasts</h2>
+        <details className="podcast-stats">
+          <summary className="month-header top-podcasts-summary">Top podcasts</summary>
           <div className="podcast-list">
             {podcastStats.slice(0, TOP_PODCASTS).map(renderPodcastRow)}
             {podcastStats.length > TOP_PODCASTS && (
@@ -271,7 +228,7 @@ export default async function ProfilePage({ params }: Props) {
               </ShowAllPodcasts>
             )}
           </div>
-        </div>
+        </details>
       )}
 
       {Array.from(monthGroups.entries()).map(([month, items]) => (
