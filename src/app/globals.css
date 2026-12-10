@@ -40,25 +40,6 @@ h1 {
 
 .text-dim { color: var(--text-dim); }
 
-/* Stats */
-.stats {
-  display: flex;
-  gap: 2rem;
-  margin-bottom: 2rem;
-}
-
-.stat {
-  font-size: 0.85rem;
-  color: var(--text-dim);
-}
-
-.stat-num {
-  display: block;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
 /* Month headers */
 .month-header {
   font-size: 1rem;
@@ -70,16 +51,6 @@ h1 {
 }
 
 .month-header:first-child { margin-top: 0; }
-
-/* Collapsible "Top podcasts" header */
-.top-podcasts-summary {
-  cursor: pointer;
-  list-style: none;
-  margin-top: 0;
-}
-.top-podcasts-summary::-webkit-details-marker { display: none; }
-.top-podcasts-summary::after { content: " ▸"; }
-details[open] > .top-podcasts-summary::after { content: " ▾"; }
 
 /* Episodes */
 .episode {
