@@ -137,7 +137,6 @@ export default async function ProfilePage({ params }: Props) {
   );
   const syncState = syncStateResult.data as SyncState | null;
 
-  const podcastSet = new Set(episodes.map((ep) => ep.podcast_title));
 
   const collapsedPodcasts = buildCollapsedPodcasts(episodes);
   const collapsedUuids = new Set(collapsedPodcasts.map((p) => p.podcast_uuid));
@@ -206,20 +205,9 @@ export default async function ProfilePage({ params }: Props) {
       <h1>{displayName}&apos;s Podcast History</h1>
       <p className="subtitle">What they&apos;ve been listening to lately</p>
 
-      <div className="stats">
-        <div className="stat">
-          <span className="stat-num">{episodes.length.toLocaleString()}</span>
-          episodes
-        </div>
-        <div className="stat">
-          <span className="stat-num">{podcastSet.size.toLocaleString()}</span>
-          podcasts
-        </div>
-      </div>
-
       {podcastStats.length > 0 && (
-        <details className="podcast-stats">
-          <summary className="month-header top-podcasts-summary">Top podcasts</summary>
+        <div className="podcast-stats">
+          <h2 className="month-header">Top podcasts</h2>
           <div className="podcast-list">
             {podcastStats.slice(0, TOP_PODCASTS).map(renderPodcastRow)}
             {podcastStats.length > TOP_PODCASTS && (
@@ -228,7 +216,7 @@ export default async function ProfilePage({ params }: Props) {
               </ShowAllPodcasts>
             )}
           </div>
-        </details>
+        </div>
       )}
 
       {Array.from(monthGroups.entries()).map(([month, items]) => (
