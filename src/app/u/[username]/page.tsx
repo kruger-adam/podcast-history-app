@@ -8,7 +8,7 @@ import ShareLink from "@/components/ShareLink";
 import ExpandLinkedNote from "@/components/ExpandLinkedNote";
 import ShowAllPodcasts from "@/components/ShowAllPodcasts";
 
-const TOP_PODCASTS = 5;
+const TOP_PODCASTS = 3;
 
 interface Props {
   params: Promise<{ username: string }>;
