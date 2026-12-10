@@ -44,11 +44,7 @@ h1 {
 .stats {
   display: flex;
   gap: 2rem;
-  margin-bottom: 2.5rem;
-  padding: 1.25rem;
-  background: var(--surface);
-  border-radius: 12px;
-  border: 1px solid var(--border);
+  margin-bottom: 2rem;
 }
 
 .stat {
