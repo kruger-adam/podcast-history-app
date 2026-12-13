@@ -705,7 +705,8 @@ details > summary::-webkit-details-marker { display: none; }
   border-radius: 8px;
   color: var(--text);
   font-family: inherit;
-  font-size: 0.9rem;
+  /* 16px or more stops iOS Safari from zooming in when the box is focused */
+  font-size: 1rem;
   padding: 0.55rem 0.8rem;
 }
 
