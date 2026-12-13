@@ -67,6 +67,7 @@ export default function FeedSearch({ total }: { total: number }) {
     });
 
     setMatches(count);
+    highlightMatches(searching ? terms : []);
 
     const url = new URL(window.location.href);
     if (searching) url.searchParams.set("q", query);
@@ -99,4 +100,43 @@ export default function FeedSearch({ total }: { total: number }) {
       )}
     </div>
   );
+}
+
+// Highlights each query word inside the visible results, using the CSS Custom
+// Highlight API so the server-rendered HTML is never modified. Browsers
+// without it just get no highlighting.
+function highlightMatches(terms: string[]) {
+  if (typeof CSS === "undefined" || !("highlights" in CSS)) return;
+  CSS.highlights.delete("search-match");
+  if (terms.length === 0) return;
+
+  const ranges: Range[] = [];
+  const fields = document.querySelectorAll<HTMLElement>(
+    ".month-group:not([hidden]) [data-search]:not([hidden]) :is(.episode-podcast, .episode-title, .episode-notes)"
+  );
+  for (const field of fields) {
+    const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent || "";
+      // Normalize one character at a time so positions in the normalized text
+      // map back to positions in the original (accents can change lengths).
+      let norm = "";
+      const origIndex: number[] = [];
+      for (let i = 0; i < text.length; i++) {
+        const n = normalizeForSearch(text[i]);
+        for (let k = 0; k < n.length; k++) origIndex.push(i);
+        norm += n;
+      }
+      origIndex.push(text.length);
+      for (const term of terms) {
+        for (let at = norm.indexOf(term); at !== -1; at = norm.indexOf(term, at + term.length)) {
+          const range = new Range();
+          range.setStart(node, origIndex[at]);
+          range.setEnd(node, origIndex[at + term.length - 1] + 1);
+          ranges.push(range);
+        }
+      }
+    }
+  }
+  CSS.highlights.set("search-match", new Highlight(...ranges));
 }
