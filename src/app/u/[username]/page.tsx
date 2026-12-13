@@ -7,6 +7,8 @@ import LocalDate from "@/components/LocalDate";
 import ShareLink from "@/components/ShareLink";
 import ExpandLinkedNote from "@/components/ExpandLinkedNote";
 import ShowAllPodcasts from "@/components/ShowAllPodcasts";
+import FeedSearch from "@/components/FeedSearch";
+import { normalizeForSearch } from "@/lib/search";
 
 const TOP_PODCASTS = 3;
 
@@ -152,6 +154,9 @@ export default async function ProfilePage({ params }: Props) {
   const episodesByPodcast = getEpisodesByPodcast(episodes);
   const maxTime = podcastStats[0]?.[1].time || 1;
 
+  const noteText = (note: Note | undefined) =>
+    normalizeForSearch([note?.reason, note?.takeaways].filter(Boolean).join(" "));
+
   const displayName = profile.display_name || profile.username;
 
   const renderPodcastRow = ([name, ps]: (typeof podcastStats)[number]) => {
@@ -206,7 +211,7 @@ export default async function ProfilePage({ params }: Props) {
       <p className="subtitle">What they&apos;ve been listening to lately</p>
 
       {podcastStats.length > 0 && (
-        <div className="podcast-stats">
+        <div className="podcast-stats hide-while-searching">
           <h2 className="month-header">Top podcasts</h2>
           <div className="podcast-list">
             {podcastStats.slice(0, TOP_PODCASTS).map(renderPodcastRow)}
@@ -219,8 +224,10 @@ export default async function ProfilePage({ params }: Props) {
         </div>
       )}
 
+      {feedItems.length > 0 && <FeedSearch total={feedItems.length} />}
+
       {Array.from(monthGroups.entries()).map(([month, items]) => (
-        <div key={month}>
+        <div key={month} className="month-group">
           <h2 className="month-header">{month}</h2>
           {items.map((item) => {
             if (item.kind === "collapsed") {
@@ -228,7 +235,18 @@ export default async function ProfilePage({ params }: Props) {
               const note = notesMap.get(p.podcast_uuid);
               const artworkUrl = `https://static.pocketcasts.com/discover/images/webp/200/${p.podcast_uuid}.webp`;
               return (
-                <div key={p.podcast_uuid} id={p.podcast_uuid} className="episode">
+                <div
+                  key={p.podcast_uuid}
+                  id={p.podcast_uuid}
+                  className="episode"
+                  data-search={normalizeForSearch(
+                    [
+                      p.podcast_title,
+                      ...(episodesByPodcast.get(p.podcast_title) || []).map((e) => e.title),
+                    ].join(" ") + " " + noteText(note)
+                  )}
+                  data-search-notes={noteText(note)}
+                >
                   <img className="episode-art" src={artworkUrl} alt={p.podcast_title} loading="lazy" />
                   <div className="episode-info">
                     <div className="episode-podcast">{p.podcast_title}</div>
@@ -257,7 +275,13 @@ export default async function ProfilePage({ params }: Props) {
             const artworkUrl = `https://static.pocketcasts.com/discover/images/webp/200/${ep.podcast_uuid}.webp`;
 
             return (
-              <div key={ep.episode_uuid} id={ep.episode_uuid} className="episode">
+              <div
+                key={ep.episode_uuid}
+                id={ep.episode_uuid}
+                className="episode"
+                data-search={normalizeForSearch(`${ep.podcast_title} ${ep.title}`) + " " + noteText(note)}
+                data-search-notes={noteText(note)}
+              >
                 <img className="episode-art" src={artworkUrl} alt={ep.podcast_title} loading="lazy" />
                 <div className="episode-info">
                   <div className="episode-podcast">{ep.podcast_title}</div>

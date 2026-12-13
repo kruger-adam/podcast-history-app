@@ -692,3 +692,35 @@ details > summary::-webkit-details-marker { display: none; }
 }
 
 .podcast-show-all:hover { text-decoration: underline; }
+
+/* Feed search */
+.feed-search {
+  margin-bottom: 1.5rem;
+}
+
+.feed-search-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  padding: 0.55rem 0.8rem;
+}
+
+.feed-search-input::placeholder { color: var(--text-dim); }
+
+.feed-search-input:focus {
+  outline: none;
+  border-color: var(--accent-dim);
+}
+
+.feed-search-status {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  margin-top: 0.4rem;
+}
+
+/* `hidden` must win over display rules like .episode { display: flex } */
+.month-group[hidden], .episode[hidden], .hide-while-searching[hidden] { display: none; }
