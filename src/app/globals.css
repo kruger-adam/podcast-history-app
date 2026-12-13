@@ -725,3 +725,8 @@ details > summary::-webkit-details-marker { display: none; }
 
 /* `hidden` must win over display rules like .episode { display: flex } */
 .month-group[hidden], .episode[hidden], .hide-while-searching[hidden] { display: none; }
+
+::highlight(search-match) {
+  background-color: rgba(124, 107, 245, 0.45);
+  color: #fff;
+}
