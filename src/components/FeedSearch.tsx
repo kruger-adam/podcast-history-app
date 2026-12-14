@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { normalizeForSearch } from "@/lib/search";
+import { normalizeForSearch, normalizeText } from "@/lib/search";
 
 // Filters the server-rendered profile feed in place. Each feed item carries a
 // data-search attribute (podcast, title, notes, already normalized) and each
 // month is wrapped in a .month-group; this component toggles `hidden` on them.
-// Every word in the query must appear somewhere in the item.
+// The query matches as a phrase: its words must appear together, in order.
 export default function FeedSearch({ total }: { total: number }) {
   const [query, setQuery] = useState("");
   const [matches, setMatches] = useState(total);
@@ -32,15 +32,15 @@ export default function FeedSearch({ total }: { total: number }) {
   }, []);
 
   useEffect(() => {
-    const terms = normalizeForSearch(query).split(/\s+/).filter(Boolean);
-    const searching = terms.length > 0;
+    const phrase = normalizeText(query);
+    const searching = phrase.length > 0;
     let count = 0;
 
     document.querySelectorAll<HTMLElement>(".month-group").forEach((group) => {
       let visibleInGroup = 0;
       group.querySelectorAll<HTMLElement>("[data-search]").forEach((item) => {
         const text = item.dataset.search || "";
-        const match = !searching || terms.every((t) => text.includes(t));
+        const match = !searching || text.includes(phrase);
         item.hidden = !match;
         if (match) visibleInGroup++;
 
@@ -48,7 +48,7 @@ export default function FeedSearch({ total }: { total: number }) {
         const notes = item.querySelector<HTMLElement>(".episode-notes");
         if (notes) {
           const noteText = item.dataset.searchNotes || "";
-          const inNotes = searching && match && terms.some((t) => noteText.includes(t));
+          const inNotes = searching && match && noteText.includes(phrase);
           if (inNotes && !notes.classList.contains("expanded")) {
             notes.classList.add("expanded");
             notes.dataset.searchExpanded = "1";
@@ -67,7 +67,7 @@ export default function FeedSearch({ total }: { total: number }) {
     });
 
     setMatches(count);
-    highlightMatches(searching ? terms : []);
+    highlightMatches(phrase);
 
     const url = new URL(window.location.href);
     if (searching) url.searchParams.set("q", query);
@@ -102,13 +102,13 @@ export default function FeedSearch({ total }: { total: number }) {
   );
 }
 
-// Highlights each query word inside the visible results, using the CSS Custom
+// Highlights the phrase inside the visible results, using the CSS Custom
 // Highlight API so the server-rendered HTML is never modified. Browsers
 // without it just get no highlighting.
-function highlightMatches(terms: string[]) {
+function highlightMatches(phrase: string) {
   if (typeof CSS === "undefined" || !("highlights" in CSS)) return;
   CSS.highlights.delete("search-match");
-  if (terms.length === 0) return;
+  if (!phrase) return;
 
   const ranges: Range[] = [];
   const fields = document.querySelectorAll<HTMLElement>(
@@ -118,23 +118,21 @@ function highlightMatches(terms: string[]) {
     const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = node.textContent || "";
-      // Normalize one character at a time so positions in the normalized text
-      // map back to positions in the original (accents can change lengths).
+      // Normalize one character at a time (collapsing runs of spaces) so
+      // positions in the normalized text map back to the original text.
       let norm = "";
       const origIndex: number[] = [];
       for (let i = 0; i < text.length; i++) {
         const n = normalizeForSearch(text[i]);
+        if (n === " " && norm.endsWith(" ")) continue;
         for (let k = 0; k < n.length; k++) origIndex.push(i);
         norm += n;
       }
-      origIndex.push(text.length);
-      for (const term of terms) {
-        for (let at = norm.indexOf(term); at !== -1; at = norm.indexOf(term, at + term.length)) {
-          const range = new Range();
-          range.setStart(node, origIndex[at]);
-          range.setEnd(node, origIndex[at + term.length - 1] + 1);
-          ranges.push(range);
-        }
+      for (let at = norm.indexOf(phrase); at !== -1; at = norm.indexOf(phrase, at + phrase.length)) {
+        const range = new Range();
+        range.setStart(node, origIndex[at]);
+        range.setEnd(node, origIndex[at + phrase.length - 1] + 1);
+        ranges.push(range);
       }
     }
   }
