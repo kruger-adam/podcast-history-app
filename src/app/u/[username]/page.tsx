@@ -8,7 +8,7 @@ import ShareLink from "@/components/ShareLink";
 import ExpandLinkedNote from "@/components/ExpandLinkedNote";
 import ShowAllPodcasts from "@/components/ShowAllPodcasts";
 import FeedSearch from "@/components/FeedSearch";
-import { normalizeForSearch } from "@/lib/search";
+import { normalizeText } from "@/lib/search";
 
 const TOP_PODCASTS = 3;
 
@@ -155,7 +155,7 @@ export default async function ProfilePage({ params }: Props) {
   const maxTime = podcastStats[0]?.[1].time || 1;
 
   const noteText = (note: Note | undefined) =>
-    normalizeForSearch([note?.reason, note?.takeaways].filter(Boolean).join(" "));
+    normalizeText([note?.reason, note?.takeaways].filter(Boolean).join(" "));
 
   const displayName = profile.display_name || profile.username;
 
@@ -239,7 +239,7 @@ export default async function ProfilePage({ params }: Props) {
                   key={p.podcast_uuid}
                   id={p.podcast_uuid}
                   className="episode"
-                  data-search={normalizeForSearch(
+                  data-search={normalizeText(
                     [
                       p.podcast_title,
                       ...(episodesByPodcast.get(p.podcast_title) || []).map((e) => e.title),
@@ -279,7 +279,7 @@ export default async function ProfilePage({ params }: Props) {
                 key={ep.episode_uuid}
                 id={ep.episode_uuid}
                 className="episode"
-                data-search={normalizeForSearch(`${ep.podcast_title} ${ep.title}`) + " " + noteText(note)}
+                data-search={normalizeText(`${ep.podcast_title} ${ep.title}`) + " " + noteText(note)}
                 data-search-notes={noteText(note)}
               >
                 <img className="episode-art" src={artworkUrl} alt={ep.podcast_title} loading="lazy" />
