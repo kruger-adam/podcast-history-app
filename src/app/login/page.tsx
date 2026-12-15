@@ -11,23 +11,22 @@ import PasswordInput from "@/components/PasswordInput";
 function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [usePassword, setUsePassword] = useState(false);
+  const [linkSentTo, setLinkSentTo] = useState("");
   const searchParams = useSearchParams();
   const urlError = searchParams.get("error");
   const urlErrorMessage =
     urlError === "profile_setup"
       ? "Account setup failed. Please try signing up again or contact support."
       : urlError === "auth"
-      ? "Confirmation link is invalid or has expired."
+      ? "That link is invalid or has expired. Request a new one below, and open it in the same browser you requested it from."
       : null;
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
+  async function handlePasswordSignIn() {
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
@@ -36,6 +35,56 @@ function LoginForm() {
     } else {
       router.push("/dashboard");
     }
+  }
+
+  async function handleSendLink() {
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: {
+        // Existing accounts only: new accounts need a username, so they go through /signup.
+        shouldCreateUser: false,
+        emailRedirectTo: `${location.origin}/api/auth/callback?next=${encodeURIComponent("/dashboard")}`,
+      },
+    });
+    setLoading(false);
+    if (error) {
+      setError(
+        /signups not allowed/i.test(error.message)
+          ? "No account found for that email."
+          : error.message
+      );
+    } else {
+      setLinkSentTo(email);
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    if (usePassword) {
+      await handlePasswordSignIn();
+    } else {
+      await handleSendLink();
+    }
+  }
+
+  if (linkSentTo) {
+    return (
+      <div className="auth-container">
+        <h1>Check your email</h1>
+        <p className="subtitle">
+          We sent a sign-in link to <strong>{linkSentTo}</strong>. Open it in this browser to sign in.
+        </p>
+        <p className="auth-footer">
+          Didn&apos;t get it?{" "}
+          <button type="button" className="auth-link-btn" onClick={() => setLinkSentTo("")}>
+            Try again
+          </button>
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -53,15 +102,31 @@ function LoginForm() {
             autoFocus
           />
         </label>
-        <label>
-          Password
-          <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </label>
+        {usePassword && (
+          <label>
+            Password
+            <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required />
+          </label>
+        )}
         {error && <p className="auth-error">{error}</p>}
         <button type="submit" disabled={loading} className="btn-primary">
-          {loading ? "Signing in..." : "Sign in"}
+          {usePassword
+            ? loading ? "Signing in..." : "Sign in"
+            : loading ? "Sending..." : "Email me a sign-in link"}
         </button>
       </form>
+      <p className="auth-footer">
+        <button
+          type="button"
+          className="auth-link-btn"
+          onClick={() => {
+            setUsePassword(!usePassword);
+            setError("");
+          }}
+        >
+          {usePassword ? "Email me a sign-in link instead" : "Sign in with a password instead"}
+        </button>
+      </p>
       <p className="auth-footer">
         No account? <Link href="/signup">Sign up</Link>
       </p>
