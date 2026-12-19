@@ -739,3 +739,59 @@ details > summary::-webkit-details-marker { display: none; }
   background-color: rgba(124, 107, 245, 0.45);
   color: #fff;
 }
+
+/* Hide an episode from the public page (dashboard) */
+.episode-podcast-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.hide-episode {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.hide-episode-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  padding: 0.15rem 0.5rem;
+  cursor: pointer;
+}
+
+.hide-episode-btn:not(:disabled):hover {
+  color: var(--text);
+  border-color: var(--accent-dim);
+}
+
+.hide-episode-btn:disabled { cursor: default; }
+
+.hide-episode-error {
+  font-size: 0.75rem;
+  color: #f87171;
+}
+
+.hidden-badge {
+  margin-left: 0.4rem;
+  font-size: 0.7rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+
+.episode-is-hidden .episode-art,
+.episode-is-hidden .episode-title,
+.episode-is-hidden .episode-meta {
+  opacity: 0.45;
+}
+
+@media (max-width: 480px) {
+  .hide-episode-btn { padding: 0.4rem 0.7rem; font-size: 0.85rem; }
+}

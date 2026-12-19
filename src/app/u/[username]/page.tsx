@@ -123,6 +123,7 @@ export default async function ProfilePage({ params }: Props) {
       .from("episodes")
       .select("*")
       .eq("user_id", profile.id)
+      .eq("hidden", false)
       .or("played_up_to.gte.60,duration.gte.60")
       .order("listened_date", { ascending: false }),
     service.from("notes").select("*").eq("user_id", profile.id),

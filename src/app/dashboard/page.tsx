@@ -4,6 +4,7 @@ import { createServerClient, createServiceClient } from "@/lib/supabase/server";
 import SyncButton from "@/components/SyncButton";
 import NoteEditor from "@/components/NoteEditor";
 import StarRating from "@/components/StarRating";
+import HideEpisodeButton from "@/components/HideEpisodeButton";
 import Link from "next/link";
 import type { Episode, Note, Rating, SyncState } from "@/lib/types";
 import LocalDate from "@/components/LocalDate";
@@ -84,6 +85,7 @@ export default async function DashboardPage() {
     ((ratingsResult.data || []) as Rating[]).map((r) => [r.episode_uuid, r])
   );
   const hasCreds = !!credsResult.data;
+  const hiddenCount = episodes.filter((ep) => ep.hidden).length;
 
   const collapsedPodcasts = buildCollapsedPodcasts(episodes);
   const collapsedUuids = new Set(collapsedPodcasts.map((p) => p.podcast_uuid));
@@ -129,6 +131,7 @@ export default async function DashboardPage() {
           Last synced: <strong><LocalDate iso={syncState?.last_synced ?? null} fallback="Never" /></strong>
           {" · "}
           {episodes.length} episodes
+          {hiddenCount > 0 && ` (${hiddenCount} hidden from your public page)`}
         </p>
         <SyncButton />
       </div>
@@ -174,10 +177,19 @@ export default async function DashboardPage() {
             const artworkUrl = `https://static.pocketcasts.com/discover/images/webp/200/${ep.podcast_uuid}.webp`;
 
             return (
-              <div key={ep.episode_uuid} className="episode dashboard-episode">
+              <div
+                key={ep.episode_uuid}
+                className={`episode dashboard-episode${ep.hidden ? " episode-is-hidden" : ""}`}
+              >
                 <img className="episode-art" src={artworkUrl} alt={ep.podcast_title} loading="lazy" />
                 <div className="episode-info" style={{ flex: 1 }}>
-                  <div className="episode-podcast">{ep.podcast_title}</div>
+                  <div className="episode-podcast-row">
+                    <div className="episode-podcast">
+                      {ep.podcast_title}
+                      {ep.hidden && <span className="hidden-badge">Hidden</span>}
+                    </div>
+                    <HideEpisodeButton episodeUuid={ep.episode_uuid} initialHidden={ep.hidden} />
+                  </div>
                   <div className="episode-title" style={{ fontWeight: 500, marginBottom: "0.25rem" }}>
                     {ep.title}
                   </div>

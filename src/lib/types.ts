@@ -17,6 +17,7 @@ export interface Episode {
   played_up_to: number;
   url: string;
   listened_date: string;
+  hidden: boolean;
 }
 
 export interface Note {
